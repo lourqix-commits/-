@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>포토카드 체크리스트</title>
+
+<style>
+body{
+  margin:0;
+  font-family:-apple-system,BlinkMacSystemFont;
+  background:#111;
+  color:white;
+}
+
+header{
+  position:sticky;
+  top:0;
+  background:#111;
+  padding:15px;
+  border-bottom:1px solid #333;
+  z-index:10;
+}
+
+h1{
+  margin:0 0 10px 0;
+  font-size:20px;
+}
+
+.controls{
+  display:flex;
+  gap:8px;
+}
+
+input{
+  flex:1;
+  padding:8px;
+  border-radius:8px;
+  border:none;
+}
+
+button{
+  padding:8px 12px;
+  border:none;
+  border-radius:8px;
+  background:#6c5ce7;
+  color:white;
+}
+
+.section{
+  padding:15px;
+}
+
+.section-title{
+  font-size:18px;
+  margin-bottom:10px;
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:10px;
+}
+
+.card{
+  position:relative;
+}
+
+.card img{
+  width:100%;
+  border-radius:10px;
+  filter:brightness(40%);
+  transition:0.3s;
+}
+
+.card.collected img{
+  filter:brightness(100%);
+}
+
+.count{
+  margin-top:8px;
+  font-size:14px;
+  color:#aaa;
+}
+
+/* 팝업 */
+.popup{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,0.8);
+  display:none;
+  justify-content:center;
+  align-items:center;
+}
+
+.popup-content{
+  background:#222;
+  padding:20px;
+  border-radius:15px;
+  text-align:center;
+  width:80%;
+}
+
+.popup img{
+  width:100%;
+  border-radius:10px;
+  margin-bottom:15px;
+}
+
+.close-btn{
+  margin-top:10px;
+  background:#ff7675;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>포토카드 체크리스트</h1>
+  <div class="controls">
+    <input type="text" id="search" placeholder="검색...">
+    <button onclick="addSection()">섹션 추가</button>
+  </div>
+</header>
+
+<div id="sections"></div>
+
+<div class="popup" id="popup">
+  <div class="popup-content">
+    <img id="popup-img">
+    <div id="popup-name"></div>
+    <button class="close-btn" onclick="closePopup()">닫기</button>
+  </div>
+</div>
+
+<script>
+let sections = JSON.parse(localStorage.getItem("sections")) || [];
+
+function save(){
+  localStorage.setItem("sections", JSON.stringify(sections));
+}
+
+function render(){
+  const container = document.getElementById("sections");
+  container.innerHTML="";
+
+  sections.forEach((section, sIndex)=>{
+    let collected = section.cards.filter(c=>c.collected).length;
+
+    let sectionDiv = document.createElement("div");
+    sectionDiv.className="section";
+
+    sectionDiv.innerHTML=`
+      <div class="section-title">${section.title}</div>
+      <div class="count">${collected} / ${section.cards.length}</div>
+      <div class="grid" id="grid-${sIndex}"></div>
+      <button onclick="addCard(${sIndex})">포카 추가</button>
+    `;
+
+    container.appendChild(sectionDiv);
+
+    const grid = sectionDiv.querySelector(".grid");
+
+    section.cards.forEach((card, cIndex)=>{
+      let cardDiv=document.createElement("div");
+      cardDiv.className="card"+(card.collected?" collected":"");
+
+      cardDiv.innerHTML=`
+        <img src="${card.image}">
+      `;
+
+      cardDiv.onclick=()=>{
+        card.collected=!card.collected;
+        save();
+        render();
+      };
+
+      cardDiv.oncontextmenu=(e)=>{
+        e.preventDefault();
+        showPopup(card);
+      };
+
+      grid.appendChild(cardDiv);
+    });
+  });
+}
+
+function addSection(){
+  const title=prompt("섹션 이름 입력");
+  if(!title) return;
+  sections.push({title:title,cards:[]});
+  save();
+  render();
+}
+
+function addCard(sIndex){
+  const name=prompt("포카 이름 입력");
+  const image=prompt("포카 이미지 URL 입력");
+  if(!name||!image) return;
+
+  sections[sIndex].cards.push({
+    name:name,
+    image:image,
+    collected:false
+  });
+
+  save();
+  render();
+}
+
+function showPopup(card){
+  document.getElementById("popup").style.display="flex";
+  document.getElementById("popup-img").src=card.image;
+  document.getElementById("popup-name").innerText=card.name;
+}
+
+function closePopup(){
+  document.getElementById("popup").style.display="none";
+}
+
+render();
+</script>
+
+</body>
+</html>
